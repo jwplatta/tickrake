@@ -4,6 +4,9 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Changed
+- Require `schwab_rb` 1.0.7 or newer for the streaming WebSocket connection fix.
+
 ## [0.4.0] - 2026-11-16
 
 ### Added
