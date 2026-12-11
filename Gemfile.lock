@@ -8,7 +8,7 @@ PATH
       ib-api (~> 972.5)
       pg (>= 1.5)
       ruby-progressbar (~> 1.13)
-      schwab_rb (>= 1.0.6)
+      schwab_rb (>= 1.0.7)
       sqlite3 (>= 1.6)
 
 GEM
@@ -190,7 +190,7 @@ GEM
       rspec-support (~> 3.13.0)
     rspec-support (3.13.5)
     ruby-progressbar (1.13.0)
-    schwab_rb (1.0.6)
+    schwab_rb (1.0.7)
       async (~> 2.18)
       async-http (~> 0.82)
       async-websocket (~> 0.26)
