@@ -28,6 +28,33 @@ module Tickrake
       end
     end
 
+    def in_window?(time)
+      return true if @scheduled_job.windows.nil? || @scheduled_job.windows.empty?
+
+      day     = time.strftime("%a").downcase[0, 3]
+      minutes = (time.hour * 60) + time.min
+
+      @scheduled_job.windows.any? do |window|
+        next false unless window.days.include?(day)
+
+        start_minutes = (window.start_time[0] * 60) + window.start_time[1]
+        end_minutes   = (window.end_time[0] * 60) + window.end_time[1]
+        end_minutes   = market_capped_end_minutes(end_minutes, time)
+        minutes >= start_minutes && minutes <= end_minutes
+      end
+    end
+
+    def market_hours_cache
+      @market_hours_cache ||= Tickrake::Jobs::MarketHoursCache.new(@runtime)
+    end
+
+    def market_capped_end_minutes(configured_end, time)
+      market_end = market_hours_cache.regular_market_end_minutes(time.to_date)
+      return configured_end unless market_end
+
+      [configured_end, market_end].min
+    end
+
     def execute_iteration_with_resilience(now)
       return false unless due?(now)
 

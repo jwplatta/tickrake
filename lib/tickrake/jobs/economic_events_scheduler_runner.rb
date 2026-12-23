@@ -77,19 +77,6 @@ module Tickrake
       current_minutes >= target_minutes
     end
 
-    def in_window?(time)
-      day     = time.strftime("%a").downcase[0, 3]
-      minutes = (time.hour * 60) + time.min
-
-      @scheduled_job.windows.any? do |window|
-        next false unless window.days.include?(day)
-
-        start_minutes = (window.start_time[0] * 60) + window.start_time[1]
-        end_minutes   = (window.end_time[0] * 60) + window.end_time[1]
-        minutes >= start_minutes && minutes <= end_minutes
-      end
-    end
-
     def install_signal_handlers
       %w[TERM INT].each do |signal|
         Signal.trap(signal) do

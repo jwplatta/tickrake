@@ -124,6 +124,7 @@ require_relative "tickrake/jobs/clients/bls_calendar"
 require_relative "tickrake/jobs/clients/fred_economic_calendar"
 require_relative "tickrake/jobs/clients/fomc_calendar"
 require_relative "tickrake/jobs/clients/alpha_vantage_earnings"
+require_relative "tickrake/jobs/market_hours_cache"
 require_relative "tickrake/jobs/economic_events_job"
 require_relative "tickrake/jobs/economic_events_scheduler_runner"
 
