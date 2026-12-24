@@ -94,6 +94,16 @@ module Tickrake
         )
       end
 
+      def market_hours_path(date:)
+        File.join(
+          @config.data_dir,
+          "market_hours",
+          date.strftime("%Y"),
+          date.strftime("%m"),
+          "#{date.strftime("%d")}.json"
+        )
+      end
+
       def fundamentals_path(provider:, sample_date:)
         File.join(
           @config.data_dir,

@@ -259,4 +259,77 @@ RSpec.describe "schedulers" do
     expect(result).to eq(true)
     expect(job_double).to have_received(:run)
   end
+
+  describe "market-hours early-close capping in in_window?" do
+    let(:tmpdir) { Dir.mktmpdir }
+    let(:config_with_data_dir) do
+      Tickrake::ConfigLoader.load(File.expand_path("../../config/tickrake.example.yml", __dir__)).tap do |c|
+        allow(c).to receive(:data_dir).and_return(tmpdir)
+      end
+    end
+    let(:runtime_with_data_dir) do
+      Tickrake::Runtime.new(config: config_with_data_dir, tracker: tracker, client_factory: client_factory, logger: Logger.new(nil))
+    end
+
+    let(:interval_job) do
+      Tickrake::ScheduledJobConfig.new(
+        name: "intraday_options",
+        type: "options",
+        provider: "schwab",
+        interval_seconds: 60,
+        windows: [Tickrake::SchedulerWindow.new(days: %w[mon tue wed thu fri], start_time: [9, 30], end_time: [16, 0])],
+        run_at: nil,
+        days: [],
+        lookback_days: nil,
+        dte_buckets: [],
+        universe: []
+      )
+    end
+
+    after { FileUtils.rm_rf(tmpdir) }
+
+    def write_market_hours(date_str, end_time_str)
+      date = Date.iso8601(date_str)
+      path = File.join(tmpdir, "market_hours", date.strftime("%Y"), date.strftime("%m"), "#{date.strftime("%d")}.json")
+      FileUtils.mkdir_p(File.dirname(path))
+      File.write(path, JSON.generate(
+        "equity" => {
+          "EQ" => {
+            "isOpen" => true,
+            "sessionHours" => {
+              "regularMarket" => [{ "start" => "#{date_str}T09:30:00-05:00", "end" => end_time_str }]
+            }
+          }
+        }
+      ))
+    end
+
+    it "does not cap the window on a normal trading day (16:00 close)" do
+      write_market_hours("2026-12-23", "2026-12-23T16:00:00-05:00")
+      runner = Tickrake::OptionsMonitorRunner.new(runtime_with_data_dir, scheduled_job: interval_job)
+
+      inside_near_close = Time.new(2026, 12, 23, 15, 59, 0, "-05:00")
+      expect(runner.send(:in_window?, inside_near_close)).to eq(true)
+    end
+
+    it "caps the window on an early-close day (13:00 close)" do
+      write_market_hours("2026-12-24", "2026-12-24T13:00:00-05:00")
+      runner = Tickrake::OptionsMonitorRunner.new(runtime_with_data_dir, scheduled_job: interval_job)
+
+      after_early_close = Time.new(2026, 12, 24, 13, 1, 0, "-05:00")
+      before_early_close = Time.new(2026, 12, 24, 12, 59, 0, "-05:00")
+
+      expect(runner.send(:in_window?, after_early_close)).to eq(false)
+      expect(runner.send(:in_window?, before_early_close)).to eq(true)
+    end
+
+    it "does not cap when market hours are unavailable (holiday)" do
+      # No file on disk, fetch will fail — nil returned, configured end used
+      allow(client_factory).to receive(:build).and_raise(StandardError, "unavailable")
+      runner = Tickrake::OptionsMonitorRunner.new(runtime_with_data_dir, scheduled_job: interval_job)
+
+      inside = Time.new(2026, 12, 25, 11, 0, 0, "-05:00")
+      expect(runner.send(:in_window?, inside)).to eq(true)
+    end
+  end
 end
